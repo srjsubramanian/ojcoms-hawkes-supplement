@@ -1,0 +1,10 @@
+Probe family,Tracepoint or event source,Interpretation in this study
+Futex wait,sys_enter_futex; sys_exit_futex,Measures time spent in wait-like futex operations. Interpreted as synchronization pressure and used for Wfutex[b] in LPI.
+Epoll wait,sys_enter_epoll_wait; sys_enter_epoll_pwait; sys_enter_epoll_pwait2 and corresponding syscall exits,Measures time spent waiting for event readiness. Interpreted as event-loop or I/O-readiness waiting and used for Wepoll[b] in EPI.
+Run-queue wait,sched_wakeup; sched_wakeup_new; sched_switch,Measures the delay between a task becoming runnable and being scheduled. Used for Wrunq[b] in RPI and indicates CPU dispatch contention.
+Scheduler runtime,sched_stat_runtime,"Measures useful CPU runtime and provides the normalization term Trun[b] used by LPI, EPI, and RPI."
+Socket I/O,sendto; sendmsg; recvfrom; recvmsg syscall entry and exit tracepoints,"Measures socket send/receive duration and byte volume, relating SBI, NGAP, and PFCP traffic pressure to kernel-visible socket I/O work."
+Context switching,sched_switch,Counts schedule-in and schedule-out activity and distinguishes runnable and blocked schedule-outs. Used as an indicator of scheduling churn and blocking behavior around the knee.
+Task migration,sched_migrate_task,Counts task movement across CPUs. Increased migration may indicate scheduler pressure or cache-locality disruption under high control-plane load.
+Scheduler wait states,sched_stat_sleep; sched_stat_wait; sched_stat_iowait; sched_stat_blocked,"Provides additional delay-state measurements separating sleeping, runnable waiting, I/O waiting, and blocked time."
+Network softirq time,irq/softirq_entry; irq/softirq_exit for NET_RX and NET_TX,Measures network softirq processing time and helps identify whether kernel network-stack activity increases alongside SBI or access-side signaling pressure.

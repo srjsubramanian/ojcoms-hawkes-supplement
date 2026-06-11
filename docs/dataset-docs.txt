@@ -1,0 +1,419 @@
+Overview
+
+This dataset contains raw and processed experiment artifacts for a comparative study of three open-source 5G Core (5GC) control-plane implementations:
+
+free5gc
+
+oai5g / OAI 5G CN
+
+open5gs
+
+The experiments exercise 5GC Initial Registration and UE-requested PDU Session Establishment under controlled offered-load sweeps. The data support protocol-causal reconstruction across NGAP/NAS, HTTP/2 SBI, and PFCP, together with derived instability, retry-amplification, delay, and Hawkes-style self-excitation metrics.
+
+The associated manuscript title is:
+
+Protocol-Causal Transaction Reconstruction and Self-Excited Burst Modeling in Open-Source 5G Core Control Plane Implementations
+
+Uploaded Files
+
+The DataPort upload is intended to contain these two archives:
+
+Archive
+
+Uncompressed directory
+
+Approx. uncompressed size
+
+Purpose
+
+runs.zip
+
+runs/
+
+81 GB
+
+Raw experiment runs, packet captures, RAN logs, per-run protocol TSVs, step markers, and run context metadata.
+
+out.zip
+
+out/
+
+112 GB
+
+Processed outputs, slim merged protocol traces, per-scenario pair metrics, aggregate tables, figures, and manifests.
+
+Compressed sizes depend on the ZIP settings used during upload preparation.
+
+Experimental Scope
+
+The raw archive contains 127 run directories:
+
+Core implementation
+
+Raw run directories
+
+free5gc
+
+90
+
+oai5g
+
+27
+
+open5gs
+
+10
+
+The processed archive contains 135 scenario directories under out/<cn>/exp_<timestamp>/s<scenario_id>/. The larger free5gc count reflects additional variant and output passes retained in the processed tree.
+
+Scenario names encode the offered workload:
+
+run_exp_<exp_ts>_s<scenario_id>_cn-<cn>_rate<r>_ia<ia_ms>ms_ues<ues>_pods<pods>
+
+Field meanings:
+
+Field
+
+Meaning
+
+exp_ts
+
+Experiment timestamp in UTC, formatted as YYYYMMDDTHHMMSSZ.
+
+scenario_id
+
+Integer scenario index within an experiment.
+
+cn
+
+5GC implementation under test.
+
+rate
+
+Offered UE registration arrival rate, in attempts per second.
+
+ia_ms
+
+Inter-arrival spacing between UE starts, in milliseconds.
+
+ues
+
+Number of UE attempts configured for the scenario.
+
+pods
+
+Number of RAN/UE simulator pods used for the scenario.
+
+Archive Layout
+
+runs.zip
+
+After extraction, the raw data are organized as:
+
+runs/  test_runner/    free5gc/      exp_<timestamp>/        run_exp_<timestamp>_s<id>_cn-free5gc_rate.../    oai5g/      exp_<timestamp>/        run_exp_<timestamp>_s<id>_cn-oai5g_rate.../    open5gs/      exp_<timestamp>/        run_exp_<timestamp>_s<id>_cn-open5gs_rate.../
+
+Important per-run subdirectories and files:
+
+Path pattern
+
+Contents
+
+steps/*.done
+
+Step-completion markers for runner actions such as CN reset, RAN setup, trace start/stop, log collection, and cleanup.
+
+ran_logs/
+
+gNB and UE simulator logs collected during the run.
+
+pcaps/pcap_<timestamp>/.../pcap/done/*.pcap
+
+Raw packet-capture segments collected from testbed nodes.
+
+pcaps/pcap_<timestamp>/.../pcap/out/<segment>/
+
+Per-segment decoded protocol tables such as ngap.tsv, nas.tsv, http2.tsv, and pfcp.tsv.
+
+pcaps/.../runctx.json
+
+Run context metadata for the packet-capture collection.
+
+latency_watcher/
+
+Runtime and eBPF-related measurement artifacts, where present.
+
+The raw archive includes many files. The dominant file types are TSV protocol tables, JSON manifests/metadata, logs, raw pcap captures, text files, step markers, PID files, and YAML snapshots.
+
+out.zip
+
+After extraction, the processed data are organized as:
+
+out/  <cn>/    exp_<timestamp>/      s<scenario_id>/        packet_traces/        metrics/        ran_logs/        ran_events/  metrics/    results_needed/  figures/  ran_logs_manifest.csv  pcap_slim_merge_summary.csv
+
+Important processed paths:
+
+Path pattern
+
+Contents
+
+out/<cn>/exp_<timestamp>/s<id>/packet_traces/ngap.pcapng
+
+Slim merged NGAP trace for a scenario.
+
+out/<cn>/exp_<timestamp>/s<id>/packet_traces/http2.pcapng
+
+Slim merged HTTP/2 SBI trace for a scenario.
+
+out/<cn>/exp_<timestamp>/s<id>/packet_traces/pfcp.pcapng
+
+Slim merged PFCP trace for a scenario.
+
+out/<cn>/exp_<timestamp>/s<id>/packet_traces/manifest.json
+
+Scenario manifest describing run metadata, inputs, filters, and generated traces.
+
+out/<cn>/exp_<timestamp>/s<id>/metrics/A*.csv
+
+Initial Registration Tx-to-Rx pair CSVs.
+
+out/<cn>/exp_<timestamp>/s<id>/metrics/B*.csv
+
+PDU Session Establishment Tx-to-Rx pair CSVs.
+
+out/<cn>/exp_<timestamp>/s<id>/metrics/pairs_A_all.csv
+
+Combined Initial Registration pair table.
+
+out/<cn>/exp_<timestamp>/s<id>/metrics/pairs_B_all.csv
+
+Combined PDU Session Establishment pair table.
+
+out/<cn>/exp_<timestamp>/s<id>/ran_events/
+
+RAN-derived UE events and UE-to-NGAP mapping tables.
+
+out/metrics/results_needed/*/scenario_metrics.csv
+
+Scenario-level reconstruction, outcome, delay, and load metrics.
+
+out/metrics/results_needed/*/attempt_metrics.csv
+
+Attempt-level outcome and linkage records, where generated.
+
+out/metrics/results_needed/*/hawkes_metrics.csv
+
+Fitted Hawkes-style burst/excitation metrics.
+
+out/metrics/results_needed/*/bin_metrics.csv
+
+Time-bin or rate-bin summary metrics.
+
+out/figures/
+
+PDF figures and CSV/TeX summary tables derived from the processed metrics.
+
+out/ran_logs_manifest.csv
+
+Manifest of RAN logs copied or linked from runs/ into out/.
+
+out/pcap_slim_merge_summary.csv
+
+Manifest and status summary for slim merged protocol pcap generation.
+
+The out/.tmp/ directory, where present, contains intermediate staging artifacts from processing and is not the primary entry point for analysis.
+
+Procedure Pair Tables
+
+The per-scenario metrics reconstruct fixed Tx-to-Rx pairs for two procedures.
+
+Initial Registration pairs:
+
+Pair file
+
+Meaning
+
+A1_identity_req_resp.csv
+
+Identity request/response or fallback registration request to first downlink NAS event.
+
+A2_ausf_create_authctx.csv
+
+AUSF authentication context creation over SBI.
+
+A3_auth_req_resp.csv
+
+Authentication request/response.
+
+A4_ausf_confirm_auth.csv
+
+AUSF authentication confirmation.
+
+A5_security_mode_cmd_cpl.csv
+
+Security mode command/complete.
+
+A6_udm_uecm_registration.csv
+
+UDM UE context management registration over SBI.
+
+A7_initial_context_setup.csv
+
+NGAP initial context setup.
+
+A8_reg_accept_complete.csv
+
+Registration accept/complete.
+
+PDU Session Establishment pairs:
+
+Pair file
+
+Meaning
+
+B1_pdu_est_req_to_ngap_setupreq.csv
+
+UE PDU establishment request to NGAP PDU session resource setup request.
+
+B2_nsmf_create_smctx.csv
+
+SMF session context creation over SBI.
+
+B3_pfcp_session_establishment.csv
+
+PFCP session establishment.
+
+B4_n1n2_message_transfer.csv
+
+N1N2 message transfer over SBI.
+
+B5_ngap_pdu_session_resource_setup.csv
+
+NGAP PDU session resource setup.
+
+B6_nsmf_update_smctx.csv
+
+SMF session context update over SBI.
+
+B7_pfcp_session_modification.csv
+
+PFCP session modification.
+
+Common pair-table columns include transmit and receive timestamps (tx_ts, rx_ts), latency (dt, in seconds), frame identifiers, protocol-specific message fields, HTTP/2 stream or PFCP sequence identifiers where applicable, and reconstructed UE keys where available.
+
+Aggregate Metric Tables
+
+The most useful aggregate tables are under out/metrics/results_needed/.
+
+Key scenario_metrics.csv columns:
+
+Column group
+
+Meaning
+
+cn, variant, exp, scenario_id, offered_rate, procedure
+
+Scenario identity and procedure type.
+
+duration_s, n_observed_roots, n_instantiated_attempts, root_coverage
+
+Scenario duration and reconstruction coverage.
+
+*_pair_completeness, cross_plane_linkage_completeness, ambiguity_rate
+
+Protocol-pair and cross-plane linkage quality.
+
+n_attempts, n_root_attempts, n_retry_attempts, retry_fraction
+
+Attempt counts and retry amplification indicators.
+
+n_success, n_failure, n_timeout, n_unresolved, *_fraction
+
+Procedure outcome counts and fractions.
+
+delay_p50_ms, delay_p95_ms, delay_p99_ms
+
+Procedure delay percentiles in milliseconds.
+
+realized_attempt_rate, amplification_factor, peak_to_mean_ratio, fano_factor
+
+Realized load and burstiness metrics.
+
+Key hawkes_metrics.csv columns:
+
+Column
+
+Meaning
+
+n_attempts_fit
+
+Number of attempts used in the fit.
+
+fit_status, fit_note
+
+Fit quality/status. Sparse scenarios are explicitly marked.
+
+mu_hat, alpha_hat, beta_hat, m_hat
+
+Fitted Hawkes-style parameters.
+
+loglik, aic, bic
+
+Fit objective and information criteria.
+
+Key attempt_metrics.csv columns:
+
+Column group
+
+Meaning
+
+attempt_id, parent_attempt_id, is_retry_descendant
+
+Reconstructed attempt identity and retry lineage.
+
+root_ts, end_ts, outcome, delay_ms, critical_path_ms
+
+Attempt timing and outcome.
+
+ue_key, session_key
+
+Reconstructed UE/session keys where available.
+
+n_ngap_pairs, n_sbi_pairs, n_pfcp_pairs, n_missing_branches
+
+Pair coverage for the attempt.
+
+linked_ngap, linked_sbi, linked_pfcp, ambiguity_count
+
+Cross-plane linkage indicators.
+
+Time, Units, and Conventions
+
+Timestamps in file names use UTC.
+
+Numeric event timestamps in CSV/TSV files are Unix epoch seconds unless the column name specifies otherwise.
+
+Latency columns named dt are in seconds.
+
+Latency and delay columns ending in _ms are in milliseconds.
+
+Offered rate is in UE registration attempts per second.
+
+registration refers to 5GC Initial Registration.
+
+pdu refers to UE-requested PDU Session Establishment.
+
+Privacy and Data Sensitivity
+
+The dataset was generated in a controlled experimental testbed using synthetic UE identities and open-source 5GC deployments. It is not production subscriber data. The artifacts may still contain internal lab hostnames, cluster node names, pod names, service URLs, private IP addresses, synthetic IMSI/SUPI/SUCI-like identifiers, and absolute paths from the original workspace. Treat these as experimental metadata.
+
+Absolute paths in manifests refer to the original data-generation workspace and are retained for provenance. After extraction elsewhere, use the relative suffixes under runs/ and out/ rather than expecting the original absolute paths to exist.
+
+Known Limitations
+
+The DataPort archives are data artifacts. Reproduction scripts, Helm charts, and runner code are maintained in the companion source repository, not duplicated as the primary content of these two archives.
+
+Some high-load scenarios can have incomplete protocol visibility, empty optional traces, unresolved attempts, or reduced cross-plane linkage. Use root_coverage, pair-completeness columns, manifest status fields, and unresolved fractions when interpreting stressed regimes.
+
+HTTP/2 and PFCP traces are optional for some reconstruction steps. NGAP is the required baseline trace for scenario-level procedure extraction.
+
+The conclusions supported by this dataset are scoped to the tested open-source implementations, tested versions/configurations, and the controlled cloud-native testbed used in the study.

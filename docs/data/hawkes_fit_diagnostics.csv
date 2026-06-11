@@ -1,0 +1,31 @@
+CN,Proc.,Scenario,Rate,N,Status,m,AIC
+free5GC,PDU,0,1,165,sparse,--,--
+free5GC,Registration,0,1,379,ok,0.9840,567.6
+free5GC,PDU,1,2,202,ok,0.8230,265.5
+free5GC,Registration,1,2,2257,ok,0.7920,-13875.4
+free5GC,PDU,2,5,214,ok,0.9240,26.8
+free5GC,Registration,2,5,8803,unstable,0.9950,--
+free5GC,PDU,3,10,126,sparse,--,--
+free5GC,Registration,3,10,19392,ok,0.8330,-144290.0
+free5GC,PDU,4,20,205,ok,0.6290,726.9
+free5GC,Registration,4,20,112919,ok,0.6590,-1036410.0
+free5GC,PDU,5,50,196,sparse,--,--
+free5GC,Registration,5,50,124578,ok,0.9070,-1138390.0
+free5GC,PDU,6,100,207,ok,0.7070,1035.0
+free5GC,Registration,6,100,200535,ok,0.9510,-1951250.0
+free5GC,PDU,7,200,45,sparse,--,--
+free5GC,Registration,7,200,476253,ok,0.9700,-5117450.0
+free5GC,PDU,8,500,194,sparse,--,--
+free5GC,Registration,8,500,1426603,ok,0.9340,-14141100.0
+free5GC,PDU,9,1000,174,sparse,--,--
+free5GC,Registration,9,1000,766125,ok,0.9430,-7209910.0
+OAI 5G CN,PDU,0,1,150,sparse,--,--
+OAI 5G CN,Registration,0,1,150,sparse,--,--
+OAI 5G CN,PDU,1,2,300,ok,0.0002,190.3
+OAI 5G CN,Registration,1,2,300,ok,0.0030,190.3
+OAI 5G CN,PDU,2,5,750,ok,0.0030,-894.5
+OAI 5G CN,Registration,2,5,750,ok,0.0070,-894.5
+OAI 5G CN,PDU,3,10,728,unstable,0.9970,--
+OAI 5G CN,Registration,3,10,4143,ok,0.9690,-23912.0
+OAI 5G CN,PDU,4,20,800,unstable,0.9980,--
+OAI 5G CN,Registration,4,20,10665,ok,0.4650,-82621.0

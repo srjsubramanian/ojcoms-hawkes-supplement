@@ -1,0 +1,12 @@
+% Auto-generated supplementary table fragment.\n\begin{longtable}{p{0.18\linewidth}p{0.26\linewidth}p{0.50\linewidth}}\n\caption{eBPF micrometric probes and their interpretation in the 5GC instability analysis.}\label{tab:supp-ebpf-micrometric-probes}\\\n\toprule\nProbe family & Tracepoint or event source & Interpretation in this study \\
+\midrule\n\endfirsthead\n\toprule\nProbe family & Tracepoint or event source & Interpretation in this study \\
+\midrule\n\endhead\nFutex wait & sys\_enter\_futex; sys\_exit\_futex & Measures time spent in wait-like futex operations. Interpreted as synchronization pressure and used for Wfutex[b] in LPI. \\
+Epoll wait & sys\_enter\_epoll\_wait; sys\_enter\_epoll\_pwait; sys\_enter\_epoll\_pwait2 and corresponding syscall exits & Measures time spent waiting for event readiness. Interpreted as event-loop or I/O-readiness waiting and used for Wepoll[b] in EPI. \\
+Run-queue wait & sched\_wakeup; sched\_wakeup\_new; sched\_switch & Measures the delay between a task becoming runnable and being scheduled. Used for Wrunq[b] in RPI and indicates CPU dispatch contention. \\
+Scheduler runtime & sched\_stat\_runtime & Measures useful CPU runtime and provides the normalization term Trun[b] used by LPI, EPI, and RPI. \\
+Socket I/O & sendto; sendmsg; recvfrom; recvmsg syscall entry and exit tracepoints & Measures socket send/receive duration and byte volume, relating SBI, NGAP, and PFCP traffic pressure to kernel-visible socket I/O work. \\
+Context switching & sched\_switch & Counts schedule-in and schedule-out activity and distinguishes runnable and blocked schedule-outs. Used as an indicator of scheduling churn and blocking behavior around the knee. \\
+Task migration & sched\_migrate\_task & Counts task movement across CPUs. Increased migration may indicate scheduler pressure or cache-locality disruption under high control-plane load. \\
+Scheduler wait states & sched\_stat\_sleep; sched\_stat\_wait; sched\_stat\_iowait; sched\_stat\_blocked & Provides additional delay-state measurements separating sleeping, runnable waiting, I/O waiting, and blocked time. \\
+Network softirq time & irq/softirq\_entry; irq/softirq\_exit for NET\_RX and NET\_TX & Measures network softirq processing time and helps identify whether kernel network-stack activity increases alongside SBI or access-side signaling pressure. \\
+\bottomrule\n\end{longtable}\n

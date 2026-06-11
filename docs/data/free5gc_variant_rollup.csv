@@ -1,0 +1,15 @@
+Source,Variant,Rows,Succ.,Unres.,Retry,First m>=0.9
+variants,2 AMFs,4,1.000,0.000,0.000,5
+variants,3 AMFs,4,1.000,0.000,0.000,2
+variants,DB Optimized,4,0.113,0.811,0.764,1
+variants,baseline,4,0.116,0.754,0.827,1
+variants-01,2 AMFs,4,1.000,0.000,0.000,5
+variants-01,3 AMFs,4,1.000,0.000,0.000,2
+variants-01,DB Optimized,4,0.113,0.811,0.764,1
+variants-01,baseline,4,0.116,0.754,0.827,1
+variants-new,baseline,20,0.130,0.773,0.745,0.75
+variants-new-01,baseline,20,0.130,0.773,0.745,0.75
+new-20260313,baseline,20,0.141,0.752,0.702,0.75
+new-20260313-01,baseline,20,0.141,0.752,0.702,0.75
+metrics_free5GC_variants_new_exp_20260314T102101Z,baseline,20,0.131,0.753,0.697,0.75
+metrics_free5GC_variants_new_exp_20260314T102101Z_01_hawkes,baseline,20,0.131,0.753,0.697,0.75

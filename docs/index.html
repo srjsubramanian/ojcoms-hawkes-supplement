@@ -1,0 +1,2751 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OJCOMS 5GC Hawkes Supplementary Tables</title>
+  <meta name="description" content="Supplementary tables and data provenance for protocol-causal 5G Core control-plane reconstruction and Hawkes-style excitation analysis.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Supplementary tables and data provenance</p>
+    <h1>Protocol-Causal Transaction Reconstruction and Self-Excited Burst Modeling in Open-Source 5G Core Control Plane Implementations</h1>
+    <p class="authors">Sooraj Subramanian M. S. and Krishna Moorthy Sivalingam</p>
+    <div class="hero-actions">
+      <a href="https://dx.doi.org/10.21227/t7xg-kv10">IEEE DataPort DOI: 10.21227/t7xg-kv10</a>
+      <a href="#analysis-index">Analysis index</a>
+      <a href="#manuscript-supplement">Manuscript relationship</a>
+      <a href="#source-files">Table sources</a>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Section navigation">
+  <a href="#overview">Overview</a>
+  <a href="#manuscript-supplement">Manuscript</a>
+  <a href="#dataset">Dataset</a>
+  <a href="#baseline-inventory">Inventory</a>
+  <a href="#free5gc-variants">free5GC variants</a>
+  <a href="#reference-tables">Reference tables</a>
+  <a href="#reconstruction-fidelity">Fidelity</a>
+  <a href="#pdu-conditioned">PDU</a>
+  <a href="#hawkes-transition">Hawkes</a>
+  <a href="#learned-warning-eval">Warning</a>
+  <a href="#bootstrap-uncertainty">Uncertainty</a>
+</nav>
+
+<main>
+<section id="overview" class="card intro">
+  <div class="section-kicker">Overview</div>
+  <h2>Scope of this supplement</h2>
+  <p>This page reports the supplementary numerical material for the revised manuscript. The tables are grouped by the main analysis components: reconstruction fidelity, PDU Session Establishment conditioned on Registration, Hawkes-style excitation behavior, online warning-surface evaluation, and uncertainty estimates.</p>
+  <p>The page is intended to be read alongside the manuscript and the associated IEEE DataPort release. It provides the full numerical tables and detailed diagnostics, so that the manuscript can retain compact summaries while remaining self-contained.</p>
+  <div class="callout"><strong>Interpretation note.</strong> Region labels such as low, transition, and high identify representative points in the offered-load sweep. They should not be read as implying that every implementation is healthy at the lowest offered-load point.</div>
+</section>
+
+<section id="analysis-index" class="card">
+  <div class="section-kicker">Index</div>
+  <h2>Analysis map</h2>
+  <p>The table below maps each analysis area to the corresponding section of this supplement.</p>
+  <div class="table-scroll"><table><thead><tr><th>Analysis area</th><th>What is reported</th><th>Section</th></tr></thead><tbody>
+<tr><td>free5GC variants</td><td>Baseline and available variant roll-ups for success, unresolved, retry, and fitted-transition summaries.</td><td><a href="#free5gc-variants">Open</a></td></tr>
+<tr><td>Reference tables</td><td>Detailed protocol-correlation tables for Registration and PDU Session Establishment, plus the eBPF micrometric probe table.</td><td><a href="#reference-tables">Open</a></td></tr>
+<tr><td>Reconstruction fidelity</td><td>Root coverage, NGAP/SBI branch pairing, cross-plane linkage, and ambiguity by load region.</td><td><a href="#reconstruction-fidelity">Open</a></td></tr>
+<tr><td>PDU framing</td><td>PDU Session Establishment reported conditionally after successful Registration.</td><td><a href="#pdu-conditioned">Open</a></td></tr>
+<tr><td>Hawkes excitation</td><td>Valid-fit transition summary plus complete per-scenario fit diagnostics.</td><td><a href="#hawkes-transition">Open</a></td></tr>
+<tr><td>Warning surface</td><td>Offline thresholds, calibrated policies, precision/recall/F1, common-rule baseline, and sensitivity.</td><td><a href="#calibrated-policies">Open</a></td></tr>
+<tr><td>Uncertainty</td><td>Within-run bootstrap intervals over selected low/transition/high rows.</td><td><a href="#bootstrap-uncertainty">Open</a></td></tr>
+<tr><td>Data availability</td><td>IEEE DataPort citation, archive structure, and release paths.</td><td><a href="#dataset">Open</a></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="manuscript-supplement" class="card">
+  <div class="section-kicker">Manuscript relationship</div>
+  <h2>Use of the supplementary material</h2>
+  <p>The revised manuscript reports the compact results needed for the main argument, while this page provides the fuller numerical and methodological material behind those summaries. This organization keeps the paper readable and leaves detailed tables available in a stable, citable form.</p>
+  <p>In particular, the supplement carries the full per-scenario diagnostics, extended threshold sweeps, bootstrap interval tables, experiment-inventory rows, and long reference tables for protocol correlation and eBPF micrometrics. The manuscript can therefore retain short summary tables for reconstruction fidelity, warning-surface evaluation, PDU-conditioned outcomes, configuration context, and uncertainty characterization.</p>
+  <div class="table-scroll"><table><thead><tr><th>Material</th><th>Role in the paper</th><th>Full material in this supplement</th></tr></thead><tbody>
+    <tr><td>Protocol-correlation and eBPF reference tables</td><td>Described through compact rules and definitions.</td><td>Full reference tables are listed in the next section.</td></tr>
+    <tr><td>Experiment inventory and DataPort archive structure</td><td>Summarized through configuration and workload information.</td><td>Complete table rows and archive notes are retained here.</td></tr>
+    <tr><td>Hawkes fit diagnostics</td><td>Reported through transition summaries and selected trends.</td><td>Per-scenario fit status, offspring mass, and AIC values are provided here.</td></tr>
+    <tr><td>Warning-surface calibration</td><td>Reported through selected policies and summary performance metrics.</td><td>The full threshold grid, calibrated policies, and sensitivity checks are provided here.</td></tr>
+    <tr><td>Bootstrap intervals</td><td>Used to characterize within-run uncertainty in the manuscript.</td><td>The complete interval table is retained here.</td></tr>
+  </tbody></table></div>
+</section>
+
+
+<section id="reference-tables" class="card">
+  <div class="section-kicker">Reference tables</div>
+  <h2>Protocol-correlation and micrometric reference tables</h2>
+  <p>The following long reference tables correspond to the detailed appendix-style material in the manuscript draft. They are included here so that the manuscript can cite compact reconstruction rules while the full call-pair and probe definitions remain available.</p>
+  <h3>Initial Registration call-pair correlation</h3>
+  <p>Before <code>ngap.AMF UE NGAP ID</code> is assigned, the UE context is anchored by <code>ngap.RAN UE NGAP ID</code>. NAS procedure pairing is rule-based within the same UE context because a shared NAS transaction identifier is not exposed directly in the trace.</p>
+  <div class="table-scroll"><table><thead><tr><th>Pair</th><th>Outbound call</th><th>Corresponding inbound call</th><th>Correlation key</th><th>Representative decoded fields</th></tr></thead><tbody><tr><td>0</td><td>gNB -&gt; AMF; NGAP InitialUEMessage carrying NAS Registration Request</td><td>NA</td><td>Initial UE context: ngap.RAN UE NGAP ID, later extended to (ngap.RAN UE NGAP ID, ngap.AMF UE NGAP ID)</td><td>ngap.RAN UE NGAP ID; ngap.NAS PDU; nas-5gs.mm.message type</td></tr><tr><td>1</td><td>AMF -&gt; gNB; NGAP DownlinkNASTransport carrying NAS Identity Request</td><td>gNB -&gt; AMF; NGAP UplinkNASTransport carrying NAS Identity Response</td><td>(RAN UE, AMF UE, NAS msg type) with expected mapping Identity Request -&gt; Identity Response</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; nas-5gs.mm.message type; nas-5gs.mm.suci.*</td></tr><tr><td>2</td><td>AMF -&gt; AUSF; HTTP/2 POST /nausf-auth/.../ue-authentications</td><td>AUSF -&gt; AMF; HTTP/2 201 Created</td><td>(tcp.stream, http2.streamid); chained via authCtxId parsed from http2.headers.location</td><td>tcp.stream; http2.streamid; http2.headers.method; http2.headers.path; http2.headers.status; http2.headers.location</td></tr><tr><td>3</td><td>AMF -&gt; gNB; NGAP DownlinkNASTransport carrying NAS Authentication Request</td><td>gNB -&gt; AMF; NGAP UplinkNASTransport carrying NAS Authentication Response</td><td>(RAN UE, AMF UE, NAS msg type) with expected mapping Authentication Request -&gt; Authentication Response</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; nas-5gs.mm.message type</td></tr><tr><td>4</td><td>AMF -&gt; AUSF; HTTP/2 PUT /.../ue-authentications/{authCtxId}/5g-aka-confirmation</td><td>AUSF -&gt; AMF; HTTP/2 200 OK</td><td>(tcp.stream, http2.streamid); linked to Pair 2 through authCtxId in the request path</td><td>tcp.stream; http2.streamid; http2.headers.method; http2.headers.path; http2.headers.status</td></tr><tr><td>5</td><td>AMF -&gt; gNB; NGAP DownlinkNASTransport carrying NAS Security Mode Command</td><td>gNB -&gt; AMF; NGAP UplinkNASTransport carrying NAS Security Mode Complete</td><td>(RAN UE, AMF UE, NAS msg type) with directional ordering from NAS security header and sequence number</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; nas-5gs.mm.message type; nas-5gs.security header type; nas-5gs.seq no</td></tr><tr><td>6</td><td>AMF -&gt; UDM; HTTP/2 Nudm UECM Registration</td><td>UDM -&gt; AMF; HTTP/2 response</td><td>(tcp.stream, http2.streamid)</td><td>tcp.stream; http2.streamid; http2.headers.method; http2.headers.path; http2.headers.status</td></tr><tr><td>7</td><td>AMF -&gt; gNB; NGAP InitialContextSetup Request</td><td>gNB -&gt; AMF; NGAP InitialContextSetup Response</td><td>(RAN UE, AMF UE, ngap.procedureCode)</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; ngap.procedureCode</td></tr><tr><td>8</td><td>AMF -&gt; gNB; NAS Registration Accept, carried by DownlinkNASTransport or piggybacked NGAP</td><td>gNB -&gt; AMF; NGAP UplinkNASTransport carrying NAS Registration Complete</td><td>(RAN UE, AMF UE, NAS msg type) with carrier type recorded</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; nas-5gs.mm.message type; ngap.NAS PDU</td></tr></tbody></table></div>
+  <p class="downloads"><a class="pill" href="tables/registration_correlation_pairs.tex">LaTeX source</a> <a class="pill" href="data/registration_correlation_pairs.csv">CSV</a></p>
+  <h3>UE-requested PDU Session Establishment call-pair correlation</h3>
+  <p>UE context is maintained using <code>ngap.RAN UE NGAP ID</code> and <code>ngap.AMF UE NGAP ID</code>. Per-session correlation uses <code>ngap.pDUSessionID</code> and, where visible, <code>nas-5gs.pdu session id</code>. SBI pairing is exact on <code>tcp.stream</code> and <code>http2.streamid</code>. PFCP pairing is exact on <code>pfcp.seqno</code> within the 5-tuple, with session binding through <code>pfcp.seid</code>.</p>
+  <div class="table-scroll"><table><thead><tr><th>Pair</th><th>Outbound call</th><th>Corresponding inbound call</th><th>Correlation key</th><th>Representative decoded fields</th></tr></thead><tbody><tr><td>1</td><td>UE -&gt; AMF via gNB; NGAP UplinkNASTransport carrying NAS PDU Session Establishment Request</td><td>AMF -&gt; gNB; NGAP PDUSessionResourceSetupRequest</td><td>(RAN UE, AMF UE, ngap.pDUSessionID); cross-checked with nas-5gs.pdu session id</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; nas-5gs.sm.message type; nas-5gs.pdu session id; ngap.pDUSessionID</td></tr><tr><td>2</td><td>AMF -&gt; SMF; HTTP/2 CreateSM Context</td><td>SMF -&gt; AMF; HTTP/2 201 Created</td><td>(tcp.stream, http2.streamid); chained via smContextRef from http2.headers.location</td><td>tcp.stream; http2.streamid; http2.headers.method; http2.headers.path; http2.headers.status; http2.headers.location</td></tr><tr><td>3</td><td>SMF -&gt; UPF; PFCP Session Establishment Request</td><td>UPF -&gt; SMF; PFCP Session Establishment Response</td><td>(5-tuple, pfcp.seqno) with session binding through pfcp.seid</td><td>pfcp.msg type; pfcp.seqno; pfcp.seid</td></tr><tr><td>4</td><td>SMF -&gt; AMF; HTTP/2 N1N2Message Transfer</td><td>AMF -&gt; SMF; HTTP/2 response</td><td>(tcp.stream, http2.streamid); causally linked to subsequent NGAP resource-setup exchange</td><td>tcp.stream; http2.streamid; http2.headers.method; http2.headers.path; http2.headers.status</td></tr><tr><td>5</td><td>AMF -&gt; gNB; NGAP PDUSessionResourceSetupRequest</td><td>gNB -&gt; AMF; NGAP PDUSessionResourceSetupResponse</td><td>(RAN UE, AMF UE, ngap.procedureCode) with per-session join on ngap.pDUSessionID</td><td>ngap.RAN UE NGAP ID; ngap.AMF UE NGAP ID; ngap.procedureCode; ngap.pDUSessionID</td></tr><tr><td>6</td><td>AMF -&gt; SMF; HTTP/2 UpdateSM Context</td><td>SMF -&gt; AMF; HTTP/2 response</td><td>(tcp.stream, http2.streamid); joined to Pair 2 through smContextRef in the path</td><td>tcp.stream; http2.streamid; http2.headers.method; http2.headers.path; http2.headers.status</td></tr><tr><td>7</td><td>SMF -&gt; UPF; PFCP Session Modification Request</td><td>UPF -&gt; SMF; PFCP Session Modification Response</td><td>(5-tuple, pfcp.seqno) with session continuity through pfcp.seid</td><td>pfcp.msg type; pfcp.seqno; pfcp.seid</td></tr></tbody></table></div>
+  <p class="downloads"><a class="pill" href="tables/pdu_correlation_pairs.tex">LaTeX source</a> <a class="pill" href="data/pdu_correlation_pairs.csv">CSV</a></p>
+  <h3>eBPF micrometric probes</h3>
+  <p>The probe families below define the kernel-level waiting and runtime quantities used to construct LPI, EPI, and RPI.</p>
+  <div class="table-scroll"><table><thead><tr><th>Probe family</th><th>Tracepoint or event source</th><th>Interpretation in this study</th></tr></thead><tbody><tr><td>Futex wait</td><td>sys_enter_futex; sys_exit_futex</td><td>Measures time spent in wait-like futex operations. Interpreted as synchronization pressure and used for Wfutex[b] in LPI.</td></tr><tr><td>Epoll wait</td><td>sys_enter_epoll_wait; sys_enter_epoll_pwait; sys_enter_epoll_pwait2 and corresponding syscall exits</td><td>Measures time spent waiting for event readiness. Interpreted as event-loop or I/O-readiness waiting and used for Wepoll[b] in EPI.</td></tr><tr><td>Run-queue wait</td><td>sched_wakeup; sched_wakeup_new; sched_switch</td><td>Measures the delay between a task becoming runnable and being scheduled. Used for Wrunq[b] in RPI and indicates CPU dispatch contention.</td></tr><tr><td>Scheduler runtime</td><td>sched_stat_runtime</td><td>Measures useful CPU runtime and provides the normalization term Trun[b] used by LPI, EPI, and RPI.</td></tr><tr><td>Socket I/O</td><td>sendto; sendmsg; recvfrom; recvmsg syscall entry and exit tracepoints</td><td>Measures socket send/receive duration and byte volume, relating SBI, NGAP, and PFCP traffic pressure to kernel-visible socket I/O work.</td></tr><tr><td>Context switching</td><td>sched_switch</td><td>Counts schedule-in and schedule-out activity and distinguishes runnable and blocked schedule-outs. Used as an indicator of scheduling churn and blocking behavior around the knee.</td></tr><tr><td>Task migration</td><td>sched_migrate_task</td><td>Counts task movement across CPUs. Increased migration may indicate scheduler pressure or cache-locality disruption under high control-plane load.</td></tr><tr><td>Scheduler wait states</td><td>sched_stat_sleep; sched_stat_wait; sched_stat_iowait; sched_stat_blocked</td><td>Provides additional delay-state measurements separating sleeping, runnable waiting, I/O waiting, and blocked time.</td></tr><tr><td>Network softirq time</td><td>irq/softirq_entry; irq/softirq_exit for NET_RX and NET_TX</td><td>Measures network softirq processing time and helps identify whether kernel network-stack activity increases alongside SBI or access-side signaling pressure.</td></tr></tbody></table></div>
+  <p class="downloads"><a class="pill" href="tables/ebpf_micrometric_probes.tex">LaTeX source</a> <a class="pill" href="data/ebpf_micrometric_probes.csv">CSV</a></p>
+</section>
+
+<section id="dataset" class="card">
+  <div class="section-kicker">Data release</div>
+  <h2>IEEE DataPort dataset</h2>
+  <p>The accompanying dataset is <em>Open-Source 5G Core Packet Traces and Transaction-Level Latency Metrics</em>, IEEE DataPort, 2026, DOI <a href="https://dx.doi.org/10.21227/t7xg-kv10">10.21227/t7xg-kv10</a>. The DataPort landing page is also available <a href="https://ieee-dataport.org/documents/open-source-5g-core-packet-traces-and-transaction-level-latency-metrics">here</a>.</p>
+  <p>The release contains raw and processed artifacts for controlled offered-load sweeps of free5GC, OAI 5G CN, and Open5GS. The artifacts cover Initial Registration and UE-requested PDU Session Establishment, with protocol-causal reconstruction across NGAP/NAS, HTTP/2 SBI, and PFCP where available.</p>
+  <h3>Archive structure</h3>
+  <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>Archive</th>
+<th>Directory</th>
+<th>Size</th>
+<th>Contents</th>
+</tr></thead><tbody>
+<tr>
+<td>runs.zip</td>
+<td>runs/</td>
+<td>81 GB</td>
+<td>Raw experiment runs, packet captures, RAN logs, protocol TSVs, step markers, and run-context metadata.</td>
+</tr>
+<tr>
+<td>out.zip</td>
+<td>out/</td>
+<td>112 GB</td>
+<td>Processed packet traces, pair metrics, aggregate tables, figures, and manifests.</td>
+</tr>
+</tbody></table></div>
+  <h3>Raw run directory counts</h3>
+  <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>Implementation</th>
+<th class="num">Raw run directories</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td class="num">90</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">27</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">10</td>
+</tr>
+</tbody></table></div>
+  <h3>BibTeX</h3>
+  <pre><code>@data{t7xg-kv10-26,
+  doi = {10.21227/t7xg-kv10},
+  url = {https://dx.doi.org/10.21227/t7xg-kv10},
+  author = {Sooraj Subramanian M S and Krishna Moorthy Sivalingam},
+  publisher = {IEEE Dataport},
+  title = {Open-Source 5G Core Packet Traces and Transaction-Level Latency Metrics},
+  year = {2026}
+}</code></pre>
+  <p class="downloads"><a class="pill" href="dataset-docs.txt">Dataset documentation text</a></p>
+</section>
+
+<section id="configuration" class="card">
+  <div class="section-kicker">Configuration</div>
+  <h2>Configuration fields reported here</h2>
+  <p>The baseline inventory reports the implementation, experiment identifier, scenario index, offered UE-registration rate, configured UE count, RAN/UE simulator pod count, observed duration, and database backend. Exact source commits, image tags, CNI details, and database-server versions are not asserted on this page unless they are present in the released aggregate tables.</p>
+  <p>This distinction is intentional: the supplement reports configuration fields that are directly represented in the table artifacts, while the DataPort archives retain lower-level run context and manifest files for provenance.</p>
+</section>
+
+
+    <section id="baseline-inventory" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Baseline experiment inventory</h2>
+      <p class="caption">Compact inventory of the baseline ten-scenario sweep.</p>
+      <p>The baseline sweep contains ten offered-load scenarios per implementation. The configured UE count scales with the offered arrival rate, and the observed duration reflects the measurement window including delayed completions under stressed runs.</p>
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th>Experiment</th>
+<th class="num">Scen.</th>
+<th class="num">Rate</th>
+<th class="num">UEs</th>
+<th class="num">Pods</th>
+<th class="num">Obs. dur.</th>
+<th>Backend</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1</td>
+<td class="num">1293.3</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td class="num">1</td>
+<td class="num">1045.1</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td class="num">2</td>
+<td class="num">1114.4</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">1500</td>
+<td class="num">3</td>
+<td class="num">987.7</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">3000</td>
+<td class="num">6</td>
+<td class="num">1496.8</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">7500</td>
+<td class="num">15</td>
+<td class="num">1288.1</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">15000</td>
+<td class="num">30</td>
+<td class="num">1193.9</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">30000</td>
+<td class="num">60</td>
+<td class="num">1688.0</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">75000</td>
+<td class="num">150</td>
+<td class="num">6734.0</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>exp_20260202T185158Z</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">150000</td>
+<td class="num">300</td>
+<td class="num">9110.9</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1</td>
+<td class="num">149.5</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td class="num">1</td>
+<td class="num">150.1</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td class="num">2</td>
+<td class="num">151.4</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">1500</td>
+<td class="num">3</td>
+<td class="num">201.0</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">3000</td>
+<td class="num">6</td>
+<td class="num">191.7</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">7500</td>
+<td class="num">15</td>
+<td class="num">266.6</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">15000</td>
+<td class="num">30</td>
+<td class="num">342.6</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">30000</td>
+<td class="num">60</td>
+<td class="num">549.1</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">75000</td>
+<td class="num">150</td>
+<td class="num">1123.9</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>exp_20260206T053130Z</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">150000</td>
+<td class="num">300</td>
+<td class="num">3446.9</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1</td>
+<td class="num">149.4</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td class="num">1</td>
+<td class="num">150.0</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td class="num">2</td>
+<td class="num">151.1</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">1500</td>
+<td class="num">3</td>
+<td class="num">152.9</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">3000</td>
+<td class="num">6</td>
+<td class="num">153.3</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">7500</td>
+<td class="num">15</td>
+<td class="num">161.0</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">15000</td>
+<td class="num">30</td>
+<td class="num">274.9</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">30000</td>
+<td class="num">60</td>
+<td class="num">359.5</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">75000</td>
+<td class="num">150</td>
+<td class="num">978.2</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>exp_20260215T221616Z</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">150000</td>
+<td class="num">300</td>
+<td class="num">8242.4</td>
+<td>MongoDB</td>
+</tr>
+</tbody></table></div>
+      
+      <p class="downloads"><a class="pill" href="tables/experiment_inventory.tex">LaTeX source</a> <a class="pill" href="data/experiment_inventory.csv">CSV</a></p>
+    </section>
+    
+
+
+
+<section id="free5gc-variants" class="card">
+  <div class="section-kicker">Variant runs</div>
+  <h2>free5GC baseline and variant roll-up</h2>
+  <p class="caption">free5GC sensitivity roll-up across available variant runs.</p>
+  <p>This table summarizes the available free5GC variant artifacts alongside the baseline rows. The variant labels are inherited from the released run artifacts; the rows document how the reported success, unresolved, retry, and Hawkes-transition summaries change under the available scaling or database-oriented variants. These rows are supplementary to the baseline comparison and are not used to redefine the main cross-implementation sweep.</p>
+  <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>Source</th>
+<th>Variant</th>
+<th class="num">Rows</th>
+<th class="num">Succ.</th>
+<th class="num">Unres.</th>
+<th class="num">Retry</th>
+<th class="num">First m&gt;=0.9</th>
+</tr></thead><tbody>
+<tr>
+<td>variants</td>
+<td>2 AMFs</td>
+<td class="num">4</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">5</td>
+</tr>
+<tr>
+<td>variants</td>
+<td>3 AMFs</td>
+<td class="num">4</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td>variants</td>
+<td>DB Optimized</td>
+<td class="num">4</td>
+<td class="num">0.113</td>
+<td class="num">0.811</td>
+<td class="num">0.764</td>
+<td class="num">1</td>
+</tr>
+<tr>
+<td>variants</td>
+<td>baseline</td>
+<td class="num">4</td>
+<td class="num">0.116</td>
+<td class="num">0.754</td>
+<td class="num">0.827</td>
+<td class="num">1</td>
+</tr>
+<tr>
+<td>variants-01</td>
+<td>2 AMFs</td>
+<td class="num">4</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">5</td>
+</tr>
+<tr>
+<td>variants-01</td>
+<td>3 AMFs</td>
+<td class="num">4</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td>variants-01</td>
+<td>DB Optimized</td>
+<td class="num">4</td>
+<td class="num">0.113</td>
+<td class="num">0.811</td>
+<td class="num">0.764</td>
+<td class="num">1</td>
+</tr>
+<tr>
+<td>variants-01</td>
+<td>baseline</td>
+<td class="num">4</td>
+<td class="num">0.116</td>
+<td class="num">0.754</td>
+<td class="num">0.827</td>
+<td class="num">1</td>
+</tr>
+<tr>
+<td>variants-new</td>
+<td>baseline</td>
+<td class="num">20</td>
+<td class="num">0.130</td>
+<td class="num">0.773</td>
+<td class="num">0.745</td>
+<td class="num">0.75</td>
+</tr>
+<tr>
+<td>variants-new-01</td>
+<td>baseline</td>
+<td class="num">20</td>
+<td class="num">0.130</td>
+<td class="num">0.773</td>
+<td class="num">0.745</td>
+<td class="num">0.75</td>
+</tr>
+<tr>
+<td>new-20260313</td>
+<td>baseline</td>
+<td class="num">20</td>
+<td class="num">0.141</td>
+<td class="num">0.752</td>
+<td class="num">0.702</td>
+<td class="num">0.75</td>
+</tr>
+<tr>
+<td>new-20260313-01</td>
+<td>baseline</td>
+<td class="num">20</td>
+<td class="num">0.141</td>
+<td class="num">0.752</td>
+<td class="num">0.702</td>
+<td class="num">0.75</td>
+</tr>
+<tr>
+<td>metrics_free5GC_variants_new_exp_20260314T102101Z</td>
+<td>baseline</td>
+<td class="num">20</td>
+<td class="num">0.131</td>
+<td class="num">0.753</td>
+<td class="num">0.697</td>
+<td class="num">0.75</td>
+</tr>
+<tr>
+<td>metrics_free5GC_variants_new_exp_20260314T102101Z_01_hawkes</td>
+<td>baseline</td>
+<td class="num">20</td>
+<td class="num">0.131</td>
+<td class="num">0.753</td>
+<td class="num">0.697</td>
+<td class="num">0.75</td>
+</tr>
+</tbody></table></div>
+  <p class="note">Succ., Unres., and Retry are aggregate ratios over the rows represented by each source/variant group. &quot;First m&gt;=0.9&quot; reports the first offered-rate point at which the fitted Registration offspring mass crosses the near-critical threshold in that group, where available.</p>
+  <p class="downloads"><a class="pill" href="tables/free5gc_variant_rollup.tex">LaTeX source</a> <a class="pill" href="data/free5gc_variant_rollup.csv">CSV</a></p>
+</section>
+
+
+    <section id="reconstruction-fidelity" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Reconstruction fidelity by representative region</h2>
+      <p class="caption">Reconstruction fidelity by implementation, procedure, and representative load region.</p>
+      <p>These rows quantify which reconstructed quantities are safe to interpret at representative load points. Registration remains the primary excitation object; PDU Session Establishment is used as downstream session-establishment behavior.</p>
+      <p class="note">PFCP pairing is procedure-dependent and is most relevant to the PDU/session-control path. This compact table reports root coverage, NGAP/SBI branch pairing, cross-plane linkage, and ambiguity; PFCP/session-control details are retained in the released trace artifacts and PDU-conditioned summaries.</p>
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th>Proc.</th>
+<th>Region</th>
+<th class="num">Rate</th>
+<th class="num">Root</th>
+<th class="num">NGAP</th>
+<th class="num">SBI</th>
+<th class="num">Cross</th>
+<th class="num">Ambig.</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">1.000</td>
+<td class="num">0.208</td>
+<td class="num">0.277</td>
+<td class="num">0.221</td>
+<td class="num">0.752</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td>transition</td>
+<td class="num">200</td>
+<td class="num">0.001</td>
+<td class="num">0.000</td>
+<td class="num">0.333</td>
+<td class="num">0.000</td>
+<td class="num">0.022</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0.001</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">1.000</td>
+<td class="num">0.260</td>
+<td class="num">0.833</td>
+<td class="num">0.360</td>
+<td class="num">0.760</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td>transition</td>
+<td class="num">200</td>
+<td class="num">1.000</td>
+<td class="num">0.305</td>
+<td class="num">0.947</td>
+<td class="num">0.526</td>
+<td class="num">0.013</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0.746</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td>transition</td>
+<td class="num">10</td>
+<td class="num">0.485</td>
+<td class="num">0.661</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0.000</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">1.000</td>
+<td class="num">0.752</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td>transition</td>
+<td class="num">10</td>
+<td class="num">1.000</td>
+<td class="num">0.533</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0.468</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td>transition</td>
+<td class="num">100</td>
+<td class="num">0.509</td>
+<td class="num">0.047</td>
+<td class="num">0.106</td>
+<td class="num">0.049</td>
+<td class="num">0.006</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0.004</td>
+<td class="num">0.381</td>
+<td class="num">0.325</td>
+<td class="num">0.434</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">1.000</td>
+<td class="num">0.800</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td>transition</td>
+<td class="num">100</td>
+<td class="num">0.999</td>
+<td class="num">0.046</td>
+<td class="num">0.019</td>
+<td class="num">0.021</td>
+<td class="num">0.000</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0.667</td>
+<td class="num">0.277</td>
+<td class="num">0.069</td>
+<td class="num">0.057</td>
+<td class="num">0.001</td>
+</tr>
+</tbody></table></div>
+      <p class="note">Root denotes root-event coverage; NGAP/SBI denote branch pairing; Cross denotes cross-plane linkage; Ambig. denotes non-unique matches. Region labels are representative load points.</p>
+      <p class="downloads"><a class="pill" href="tables/fidelity_by_region.tex">LaTeX source</a> <a class="pill" href="data/fidelity_by_region.csv">CSV</a></p>
+    </section>
+    
+
+
+    <section id="pdu-conditioned" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>PDU outcomes conditioned on successful Registration</h2>
+      <p class="caption">PDU Session Establishment outcomes conditioned on successful Registration.</p>
+      <p>This table separates PDU Session Establishment degradation from Registration failure by restricting the PDU denominator to attempts whose UE key had successful Registration in the same scenario.</p>
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th>Region</th>
+<th class="num">Rate</th>
+<th class="num">Reg. UEs</th>
+<th class="num">PDU atts.</th>
+<th class="num">Succ.</th>
+<th class="num">Unres.</th>
+<th class="num">p95 ms</th>
+<th class="num">p99 ms</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">165</td>
+<td class="num">0.903</td>
+<td class="num">0.097</td>
+<td class="num">50016.6</td>
+<td class="num">58874.6</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>transition</td>
+<td class="num">200</td>
+<td class="num">19</td>
+<td class="num">21</td>
+<td class="num">0.048</td>
+<td class="num">0.952</td>
+<td class="num">12080.0</td>
+<td class="num">12080.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">88</td>
+<td class="num">0</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">150</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">240.0</td>
+<td class="num">244.5</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>transition</td>
+<td class="num">10</td>
+<td class="num">728</td>
+<td class="num">727</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">10743.7</td>
+<td class="num">11030.2</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">150</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">231.0</td>
+<td class="num">234.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>transition</td>
+<td class="num">100</td>
+<td class="num">7629</td>
+<td class="num">7451</td>
+<td class="num">0.955</td>
+<td class="num">0.045</td>
+<td class="num">1701.0</td>
+<td class="num">3133.9</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">617</td>
+<td class="num">581</td>
+<td class="num">0.375</td>
+<td class="num">0.625</td>
+<td class="num">7976.0</td>
+<td class="num">12749.0</td>
+</tr>
+</tbody></table></div>
+      <p class="note">Conditioned on UEs with successful Registration in the same scenario.</p>
+      <p class="downloads"><a class="pill" href="tables/pdu_conditioned_summary.tex">LaTeX source</a> <a class="pill" href="data/pdu_conditioned_summary.csv">CSV</a></p>
+    </section>
+    
+
+
+    <section id="hawkes-transition" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Hawkes-style excitation transition summary</h2>
+      <p class="caption">Fitted excitation-transition summary across the offered-load sweep.</p>
+      <p>The transition summary reports valid fitted offspring mass behavior. Sparse and unstable fits are counted separately, and maximum offspring mass is computed over valid fits.</p>
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th>Proc.</th>
+<th class="num">OK</th>
+<th class="num">Sparse</th>
+<th class="num">Unst.</th>
+<th class="num">Last low</th>
+<th class="num">First m&gt;=0.9</th>
+<th class="num">Max valid m</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">4</td>
+<td class="num">6</td>
+<td class="num">0</td>
+<td class="num">NA</td>
+<td class="num">5</td>
+<td class="num">0.924</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">9</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">NA</td>
+<td class="num">1</td>
+<td class="num">0.984</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">3</td>
+<td class="num">5</td>
+<td class="num">NA</td>
+<td class="num">0.003</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">9</td>
+<td class="num">1</td>
+<td class="num">0</td>
+<td class="num">5</td>
+<td class="num">10</td>
+<td class="num">0.976</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">9</td>
+<td class="num">1</td>
+<td class="num">0</td>
+<td class="num">5</td>
+<td class="num">100</td>
+<td class="num">0.927</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">9</td>
+<td class="num">1</td>
+<td class="num">0</td>
+<td class="num">20</td>
+<td class="num">100</td>
+<td class="num">0.992</td>
+</tr>
+</tbody></table></div>
+      
+      <p class="downloads"><a class="pill" href="tables/hawkes_transition_summary.tex">LaTeX source</a> <a class="pill" href="data/hawkes_transition_summary.csv">CSV</a></p>
+    </section>
+    
+
+
+        <section id="hawkes-diagnostics" class="card">
+          <details>
+            <summary><span>Complete Hawkes fit diagnostics</span><small>Hawkes fit diagnostics by implementation, procedure, and scenario; sparse and unstable fits are marked.</small></summary>
+            <p>The full diagnostics table lists every implementation, procedure, and scenario. It is collapsed by default because it is primarily an detailed diagnostic table.</p>
+            <div class="table-scroll wide">
+<table>
+<thead><tr>
+<th>CN</th>
+<th>Proc.</th>
+<th class="num">Scen.</th>
+<th class="num">Rate</th>
+<th class="num">N</th>
+<th>Status</th>
+<th class="num">m</th>
+<th class="num">AIC</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">165</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">379</td>
+<td>ok</td>
+<td class="num">0.984</td>
+<td class="num">567.6</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">202</td>
+<td>ok</td>
+<td class="num">0.823</td>
+<td class="num">265.5</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">2257</td>
+<td>ok</td>
+<td class="num">0.792</td>
+<td class="num">-13875.4</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">214</td>
+<td>ok</td>
+<td class="num">0.924</td>
+<td class="num">26.8</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">8803</td>
+<td>unstable</td>
+<td class="num">0.995</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">126</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">19392</td>
+<td>ok</td>
+<td class="num">0.833</td>
+<td class="num">-144290.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">205</td>
+<td>ok</td>
+<td class="num">0.629</td>
+<td class="num">726.9</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">112919</td>
+<td>ok</td>
+<td class="num">0.659</td>
+<td class="num">-1036410.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">196</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">124578</td>
+<td>ok</td>
+<td class="num">0.907</td>
+<td class="num">-1138390.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">207</td>
+<td>ok</td>
+<td class="num">0.707</td>
+<td class="num">1035.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">200535</td>
+<td>ok</td>
+<td class="num">0.951</td>
+<td class="num">-1951250.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">45</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">476253</td>
+<td>ok</td>
+<td class="num">0.970</td>
+<td class="num">-5117450.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">194</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">1426603</td>
+<td>ok</td>
+<td class="num">0.934</td>
+<td class="num">-14141100.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">174</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">766125</td>
+<td>ok</td>
+<td class="num">0.943</td>
+<td class="num">-7209910.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td>ok</td>
+<td class="num">0.000</td>
+<td class="num">190.3</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td>ok</td>
+<td class="num">0.003</td>
+<td class="num">190.3</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td>ok</td>
+<td class="num">0.003</td>
+<td class="num">-894.5</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td>ok</td>
+<td class="num">0.007</td>
+<td class="num">-894.5</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">728</td>
+<td>unstable</td>
+<td class="num">0.997</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">4143</td>
+<td>ok</td>
+<td class="num">0.969</td>
+<td class="num">-23912.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">800</td>
+<td>unstable</td>
+<td class="num">0.998</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">10665</td>
+<td>ok</td>
+<td class="num">0.465</td>
+<td class="num">-82621.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">363</td>
+<td>unstable</td>
+<td class="num">0.997</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">47643</td>
+<td>ok</td>
+<td class="num">0.725</td>
+<td class="num">-444167.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">27</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">93583</td>
+<td>ok</td>
+<td class="num">0.954</td>
+<td class="num">-936302.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">98</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">217393</td>
+<td>ok</td>
+<td class="num">0.961</td>
+<td class="num">-2359700.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">0</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">227672</td>
+<td>ok</td>
+<td class="num">0.976</td>
+<td class="num">-2392670.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">0</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">233234</td>
+<td>ok</td>
+<td class="num">0.951</td>
+<td class="num">-2281950.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">0</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td>sparse</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td>ok</td>
+<td class="num">0.002</td>
+<td class="num">190.3</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">1</td>
+<td class="num">2</td>
+<td class="num">300</td>
+<td>ok</td>
+<td class="num">0.002</td>
+<td class="num">190.3</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td>ok</td>
+<td class="num">0.008</td>
+<td class="num">-896.7</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">750</td>
+<td>ok</td>
+<td class="num">0.002</td>
+<td class="num">-896.7</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">1500</td>
+<td>ok</td>
+<td class="num">0.488</td>
+<td class="num">-4798.7</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">3</td>
+<td class="num">10</td>
+<td class="num">1500</td>
+<td>ok</td>
+<td class="num">0.005</td>
+<td class="num">-3844.7</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">3000</td>
+<td>ok</td>
+<td class="num">0.686</td>
+<td class="num">-14350.4</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">4</td>
+<td class="num">20</td>
+<td class="num">3000</td>
+<td>ok</td>
+<td class="num">0.002</td>
+<td class="num">-11837.7</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">7496</td>
+<td>ok</td>
+<td class="num">0.702</td>
+<td class="num">-44093.3</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">5</td>
+<td class="num">50</td>
+<td class="num">7496</td>
+<td>ok</td>
+<td class="num">0.562</td>
+<td class="num">-42616.6</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">7769</td>
+<td>ok</td>
+<td class="num">0.911</td>
+<td class="num">-66656.6</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">6</td>
+<td class="num">100</td>
+<td class="num">30867</td>
+<td>ok</td>
+<td class="num">0.992</td>
+<td class="num">-248092.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">1994</td>
+<td>ok</td>
+<td class="num">0.927</td>
+<td class="num">-14215.7</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">7</td>
+<td class="num">200</td>
+<td class="num">110292</td>
+<td>ok</td>
+<td class="num">0.948</td>
+<td class="num">-1136040.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">466</td>
+<td>ok</td>
+<td class="num">0.754</td>
+<td class="num">-3796.9</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">8</td>
+<td class="num">500</td>
+<td class="num">399945</td>
+<td>ok</td>
+<td class="num">0.947</td>
+<td class="num">-4407100.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">1392</td>
+<td>ok</td>
+<td class="num">0.915</td>
+<td class="num">-6487.1</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td class="num">9</td>
+<td class="num">1000</td>
+<td class="num">352290</td>
+<td>ok</td>
+<td class="num">0.958</td>
+<td class="num">-3417750.0</td>
+</tr>
+</tbody></table></div>
+            
+            <p class="downloads"><a class="pill" href="tables/hawkes_fit_diagnostics.tex">LaTeX source</a> <a class="pill" href="data/hawkes_fit_diagnostics.csv">CSV</a></p>
+          </details>
+        </section>
+        
+
+<section id="warning-overview" class="card intro">
+  <div class="section-kicker">Warning surface</div>
+  <h2>Offline labels and online warning rules</h2>
+  <p>The offline instability labels use reconstruction/Hawkes quantities. The online warning rules use binned low-overhead observables and are reported in two forms: a common diagnostic rule and implementation-specific calibrated rules. The calibrated rule is best interpreted as a high-recall same-step boundary detector rather than as a strong early-warning claim.</p>
+</section>
+
+
+    <section id="warning-thresholds" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Offline-label thresholds and common diagnostic defaults</h2>
+      <p class="caption">Offline instability-label thresholds and common-rule diagnostic defaults.</p>
+      
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th class="num">Low rate</th>
+<th class="num">m_0</th>
+<th class="num">A_0</th>
+<th class="num">U_0</th>
+<th class="num">D_0 ms</th>
+<th class="num">Min feats</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td class="num">1</td>
+<td class="num">0.50</td>
+<td class="num">1.10</td>
+<td class="num">0.20</td>
+<td class="num">29120.40</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">1</td>
+<td class="num">0.50</td>
+<td class="num">1.10</td>
+<td class="num">0.20</td>
+<td class="num">527.10</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">1</td>
+<td class="num">0.50</td>
+<td class="num">1.10</td>
+<td class="num">0.20</td>
+<td class="num">95.14</td>
+<td class="num">2</td>
+</tr>
+</tbody></table></div>
+      
+      <p class="downloads"><a class="pill" href="tables/warning_thresholds.tex">LaTeX source</a> <a class="pill" href="data/warning_thresholds.csv">CSV</a></p>
+    </section>
+    
+
+    <section id="calibrated-policies" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Implementation-specific calibrated policies</h2>
+      <p class="caption">Implementation-specific calibrated threshold policies for the online warning rule.</p>
+      
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th class="num">Rate x</th>
+<th class="num">Backlog x</th>
+<th class="num">Latency x</th>
+<th class="num">Runtime x</th>
+<th class="num">Min</th>
+<th class="num">Prec.</th>
+<th class="num">Rec.</th>
+<th class="num">F1</th>
+<th class="num">Lead</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">3.49</td>
+<td class="num">6.17</td>
+<td class="num">5</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.00</td>
+<td class="num">6.35</td>
+<td class="num">3</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+<td class="num">0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.00</td>
+<td class="num">20.00</td>
+<td class="num">4</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+<td class="num">0</td>
+</tr>
+</tbody></table></div>
+      
+      <p class="downloads"><a class="pill" href="tables/implementation_threshold_policy.tex">LaTeX source</a> <a class="pill" href="data/implementation_threshold_policy.csv">CSV</a></p>
+    </section>
+    
+
+    <section id="learned-warning-eval" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Calibrated warning-surface evaluation</h2>
+      <p class="caption">Warning-surface evaluation using implementation-specific calibrated thresholds and binned observables.</p>
+      <p>The calibrated policies detect all offline transition labels in the sweep. Precision remains implementation-dependent, so the result is reported as high recall with moderate precision overall.</p>
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th class="num">TP</th>
+<th class="num">FP</th>
+<th class="num">TN</th>
+<th class="num">FN</th>
+<th class="num">Prec.</th>
+<th class="num">Rec.</th>
+<th class="num">F1</th>
+<th class="num">FPR</th>
+<th class="num">Offline</th>
+<th class="num">Warn</th>
+<th class="num">Lead</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td class="num">1</td>
+<td class="num">0</td>
+<td class="num">9</td>
+<td class="num">0</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">200</td>
+<td class="num">200</td>
+<td class="num">0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">4</td>
+<td class="num">3</td>
+<td class="num">3</td>
+<td class="num">0</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+<td class="num">0.500</td>
+<td class="num">10</td>
+<td class="num">10</td>
+<td class="num">0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">2</td>
+<td class="num">2</td>
+<td class="num">6</td>
+<td class="num">0</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+<td class="num">0.250</td>
+<td class="num">100</td>
+<td class="num">100</td>
+<td class="num">0</td>
+</tr>
+</tbody></table></div>
+      
+      <p class="downloads"><a class="pill" href="tables/warning_surface_eval_learned.tex">LaTeX source</a> <a class="pill" href="data/warning_surface_eval_learned.csv">CSV</a></p>
+    </section>
+    
+
+        <section id="common-warning-eval" class="card">
+          <details>
+            <summary><span>Common-rule diagnostic evaluation</span><small>Common-rule diagnostic warning-surface evaluation against offline instability labels.</small></summary>
+            <p>The common rule is retained as a diagnostic baseline. It fires earlier for some implementations but is more conservative and less precise than the calibrated policy.</p>
+            <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th class="num">TP</th>
+<th class="num">FP</th>
+<th class="num">TN</th>
+<th class="num">FN</th>
+<th class="num">Prec.</th>
+<th class="num">Rec.</th>
+<th class="num">F1</th>
+<th class="num">FPR</th>
+<th class="num">Offline</th>
+<th class="num">Warn</th>
+<th class="num">Lead</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td class="num">1</td>
+<td class="num">8</td>
+<td class="num">1</td>
+<td class="num">0</td>
+<td class="num">0.111</td>
+<td class="num">1.000</td>
+<td class="num">0.200</td>
+<td class="num">0.889</td>
+<td class="num">200</td>
+<td class="num">2</td>
+<td class="num">6</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">4</td>
+<td class="num">3</td>
+<td class="num">3</td>
+<td class="num">0</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+<td class="num">0.500</td>
+<td class="num">10</td>
+<td class="num">10</td>
+<td class="num">0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">2</td>
+<td class="num">4</td>
+<td class="num">4</td>
+<td class="num">0</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">0.500</td>
+<td class="num">0.500</td>
+<td class="num">100</td>
+<td class="num">20</td>
+<td class="num">2</td>
+</tr>
+</tbody></table></div>
+            
+            <p class="downloads"><a class="pill" href="tables/warning_surface_eval.tex">LaTeX source</a> <a class="pill" href="data/warning_surface_eval.csv">CSV</a></p>
+          </details>
+        </section>
+        
+
+        <section id="warning-sensitivity" class="card">
+          <details>
+            <summary><span>Sensitivity of common-rule thresholds</span><small>Sensitivity of the online warning rule to threshold multipliers and trigger count.</small></summary>
+            
+            <div class="table-scroll ">
+<table>
+<thead><tr>
+<th class="num">Lat.x</th>
+<th class="num">Run.x</th>
+<th class="num">Min</th>
+<th class="num">Prec.</th>
+<th class="num">Rec.</th>
+<th class="num">F1</th>
+<th class="num">FPR</th>
+<th class="num">Lead</th>
+</tr></thead><tbody>
+<tr>
+<td class="num">1.5</td>
+<td class="num">1.5</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">1.5</td>
+<td class="num">2</td>
+<td class="num">0.304</td>
+<td class="num">1.000</td>
+<td class="num">0.467</td>
+<td class="num">0.696</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">1.5</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">2.0</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">2.0</td>
+<td class="num">2</td>
+<td class="num">0.304</td>
+<td class="num">1.000</td>
+<td class="num">0.467</td>
+<td class="num">0.696</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">2.0</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">3.0</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">3.0</td>
+<td class="num">2</td>
+<td class="num">0.304</td>
+<td class="num">1.000</td>
+<td class="num">0.467</td>
+<td class="num">0.696</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">1.5</td>
+<td class="num">3.0</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">1.5</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">1.5</td>
+<td class="num">2</td>
+<td class="num">0.318</td>
+<td class="num">1.000</td>
+<td class="num">0.483</td>
+<td class="num">0.652</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">1.5</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">2.0</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">2.0</td>
+<td class="num">2</td>
+<td class="num">0.318</td>
+<td class="num">1.000</td>
+<td class="num">0.483</td>
+<td class="num">0.652</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">2.0</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">3.0</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">3.0</td>
+<td class="num">2</td>
+<td class="num">0.318</td>
+<td class="num">1.000</td>
+<td class="num">0.483</td>
+<td class="num">0.652</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">2.0</td>
+<td class="num">3.0</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">1.5</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">1.5</td>
+<td class="num">2</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">0.500</td>
+<td class="num">0.609</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">1.5</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">2.0</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">2.0</td>
+<td class="num">2</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">0.500</td>
+<td class="num">0.609</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">2.0</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">3.0</td>
+<td class="num">1</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">0.400</td>
+<td class="num">0.913</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">3.0</td>
+<td class="num">2</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">0.500</td>
+<td class="num">0.609</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td class="num">3.0</td>
+<td class="num">3.0</td>
+<td class="num">3</td>
+<td class="num">0.368</td>
+<td class="num">1.000</td>
+<td class="num">0.538</td>
+<td class="num">0.522</td>
+<td class="num">2</td>
+</tr>
+</tbody></table></div>
+            
+            <p class="downloads"><a class="pill" href="tables/warning_surface_sensitivity.tex">LaTeX source</a> <a class="pill" href="data/warning_surface_sensitivity.csv">CSV</a></p>
+          </details>
+        </section>
+        
+
+        <section id="policy-grid" class="card">
+          <details>
+            <summary><span>Ranked policy candidates</span><small>Top-ranked implementation-specific warning policy candidates.</small></summary>
+            <p>The rendered table shows the top-ranked candidates retained by the table generator. The selected candidate for each implementation is the one used in the calibrated-policy table.</p>
+            <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th class="num">Rank</th>
+<th class="num">Sel.</th>
+<th class="num">Rate x</th>
+<th class="num">Backlog x</th>
+<th class="num">Latency x</th>
+<th class="num">Runtime x</th>
+<th class="num">Min</th>
+<th class="num">Prec.</th>
+<th class="num">Rec.</th>
+<th class="num">F1</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td class="num">1</td>
+<td class="num">1</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">3.494</td>
+<td class="num">6.166</td>
+<td class="num">5</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td class="num">2</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">3.494</td>
+<td class="num">4.885</td>
+<td class="num">5</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td class="num">3</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">3.494</td>
+<td class="num">4.477</td>
+<td class="num">5</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td class="num">4</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">3.494</td>
+<td class="num">4.265</td>
+<td class="num">5</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td class="num">5</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">3.494</td>
+<td class="num">1.964</td>
+<td class="num">5</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">1</td>
+<td class="num">1</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">6.355</td>
+<td class="num">3</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">2</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">6.354</td>
+<td class="num">3</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">3</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">6.175</td>
+<td class="num">3</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">4</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">5.428</td>
+<td class="num">3</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td class="num">5</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">5.120</td>
+<td class="num">3</td>
+<td class="num">0.571</td>
+<td class="num">1.000</td>
+<td class="num">0.727</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">1</td>
+<td class="num">1</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">20.000</td>
+<td class="num">4</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">2</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">17.322</td>
+<td class="num">4</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">3</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">20.000</td>
+<td class="num">12.263</td>
+<td class="num">4</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">4</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">4.071</td>
+<td class="num">20.000</td>
+<td class="num">4</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td class="num">5</td>
+<td class="num">0</td>
+<td class="num">10.0</td>
+<td class="num">20.0</td>
+<td class="num">4.071</td>
+<td class="num">17.322</td>
+<td class="num">4</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">0.667</td>
+</tr>
+</tbody></table></div>
+            
+            <p class="downloads"><a class="pill" href="tables/warning_surface_policy_grid_by_cn.tex">LaTeX source</a> <a class="pill" href="data/warning_surface_policy_grid_by_cn.csv">CSV</a></p>
+          </details>
+        </section>
+        
+
+
+    <section id="bootstrap-uncertainty" class="card">
+      <div class="section-kicker">Table</div>
+      <h2>Within-run bootstrap intervals</h2>
+      <p class="caption">Within-run bootstrap intervals for selected low/transition/high rows.</p>
+      <p>The intervals summarize within-run variability over selected representative rows. They are not independent repeated-run confidence intervals.</p>
+      <div class="table-scroll ">
+<table>
+<thead><tr>
+<th>CN</th>
+<th>Proc.</th>
+<th>Region</th>
+<th class="num">Rate</th>
+<th class="num">N</th>
+<th class="num">Succ. lo</th>
+<th class="num">Succ. hi</th>
+<th class="num">Unres. lo</th>
+<th class="num">Unres. hi</th>
+<th class="num">p99 lo</th>
+<th class="num">p99 hi</th>
+</tr></thead><tbody>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">165</td>
+<td class="num">0.854</td>
+<td class="num">0.945</td>
+<td class="num">0.054</td>
+<td class="num">0.133</td>
+<td class="num">53335.2</td>
+<td class="num">60484.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td>transition</td>
+<td class="num">200</td>
+<td class="num">45</td>
+<td class="num">0.000</td>
+<td class="num">0.067</td>
+<td class="num">0.933</td>
+<td class="num">1.000</td>
+<td class="num">12080.0</td>
+<td class="num">12080.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>PDU</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">174</td>
+<td class="num">0.017</td>
+<td class="num">0.075</td>
+<td class="num">0.920</td>
+<td class="num">0.977</td>
+<td class="num">20895.8</td>
+<td class="num">36389.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">379</td>
+<td class="num">0.346</td>
+<td class="num">0.441</td>
+<td class="num">0.541</td>
+<td class="num">0.631</td>
+<td class="num">13970.2</td>
+<td class="num">14909.0</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td>transition</td>
+<td class="num">200</td>
+<td class="num">476253</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.992</td>
+<td class="num">0.996</td>
+<td class="num">29279.8</td>
+<td class="num">48375.7</td>
+</tr>
+<tr>
+<td>free5GC</td>
+<td>Registration</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">766125</td>
+<td class="num">0.000</td>
+<td class="num">0.001</td>
+<td class="num">0.995</td>
+<td class="num">0.998</td>
+<td class="num">39535.6</td>
+<td class="num">60543.8</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">240.5</td>
+<td class="num">277.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td>transition</td>
+<td class="num">10</td>
+<td class="num">728</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">10891.1</td>
+<td class="num">11076.3</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>PDU</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">0</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+<td class="num">NA</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">208.5</td>
+<td class="num">329.0</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td>transition</td>
+<td class="num">10</td>
+<td class="num">4143</td>
+<td class="num">0.163</td>
+<td class="num">0.188</td>
+<td class="num">0.812</td>
+<td class="num">0.836</td>
+<td class="num">14551.8</td>
+<td class="num">14926.9</td>
+</tr>
+<tr>
+<td>OAI 5G CN</td>
+<td>Registration</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">233234</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">0.996</td>
+<td class="num">0.998</td>
+<td class="num">14270.8</td>
+<td class="num">15136.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">231.0</td>
+<td class="num">335.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td>transition</td>
+<td class="num">100</td>
+<td class="num">7769</td>
+<td class="num">0.936</td>
+<td class="num">0.948</td>
+<td class="num">0.048</td>
+<td class="num">0.061</td>
+<td class="num">3016.7</td>
+<td class="num">3230.1</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>PDU</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">1392</td>
+<td class="num">0.196</td>
+<td class="num">0.236</td>
+<td class="num">0.762</td>
+<td class="num">0.805</td>
+<td class="num">9439.3</td>
+<td class="num">25278.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td>low</td>
+<td class="num">1</td>
+<td class="num">150</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.000</td>
+<td class="num">42.0</td>
+<td class="num">193.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td>transition</td>
+<td class="num">100</td>
+<td class="num">30867</td>
+<td class="num">0.233</td>
+<td class="num">0.258</td>
+<td class="num">0.735</td>
+<td class="num">0.757</td>
+<td class="num">11437.9</td>
+<td class="num">11473.0</td>
+</tr>
+<tr>
+<td>Open5GS</td>
+<td>Registration</td>
+<td>high</td>
+<td class="num">1000</td>
+<td class="num">352290</td>
+<td class="num">0.001</td>
+<td class="num">0.003</td>
+<td class="num">0.991</td>
+<td class="num">0.995</td>
+<td class="num">26014.5</td>
+<td class="num">28992.8</td>
+</tr>
+</tbody></table></div>
+      <p class="note">Within-run bootstrap intervals; not replicated-run confidence intervals.</p>
+      <p class="downloads"><a class="pill" href="tables/uncertainty_summary.tex">LaTeX source</a> <a class="pill" href="data/uncertainty_summary.csv">CSV</a></p>
+    </section>
+    
+
+<section id="source-files" class="card">
+  <div class="section-kicker">Sources</div>
+  <h2>Download table fragments</h2>
+  <p>The public table fragments used on this page are provided below.</p>
+  <ul class="file-list">
+    <li><a href="tables/experiment_inventory.tex">experiment_inventory.tex</a> - Experimental sweep and deployment context</li>
+    <li><a href="tables/fidelity_by_region.tex">fidelity_by_region.tex</a> - Reconstruction fidelity</li>
+    <li><a href="tables/free5gc_variant_rollup.tex">free5gc_variant_rollup.tex</a> - free5GC baseline and variant roll-up</li>
+    <li><a href="tables/pdu_conditioned_summary.tex">pdu_conditioned_summary.tex</a> - PDU conditioned outcomes</li>
+    <li><a href="tables/registration_correlation_pairs.tex">registration_correlation_pairs.tex</a> - Initial Registration correlation pairs</li>
+    <li><a href="tables/pdu_correlation_pairs.tex">pdu_correlation_pairs.tex</a> - PDU Session Establishment correlation pairs</li>
+    <li><a href="tables/ebpf_micrometric_probes.tex">ebpf_micrometric_probes.tex</a> - eBPF micrometric probe definitions</li>
+    <li><a href="tables/hawkes_transition_summary.tex">hawkes_transition_summary.tex</a> - Hawkes excitation summary</li>
+    <li><a href="tables/warning_thresholds.tex">warning_thresholds.tex</a> - Offline-label thresholds</li>
+    <li><a href="tables/implementation_threshold_policy.tex">implementation_threshold_policy.tex</a> - Calibrated online warning policies</li>
+    <li><a href="tables/warning_surface_eval_learned.tex">warning_surface_eval_learned.tex</a> - Calibrated warning evaluation</li>
+    <li><a href="tables/warning_surface_eval.tex">warning_surface_eval.tex</a> - Common-rule diagnostic evaluation</li>
+    <li><a href="tables/warning_surface_sensitivity.tex">warning_surface_sensitivity.tex</a> - Warning-rule sensitivity</li>
+    <li><a href="tables/uncertainty_summary.tex">uncertainty_summary.tex</a> - Bootstrap intervals</li>
+    <li><a href="tables/hawkes_fit_diagnostics.tex">hawkes_fit_diagnostics.tex</a> - Full Hawkes fit diagnostics</li>
+    <li><a href="tables/warning_surface_policy_grid_by_cn.tex">warning_surface_policy_grid_by_cn.tex</a> - Ranked policy candidates</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p>Supplementary material for the OJCOMS revision. Last rebuilt from the curated LaTeX and CSV table fragments.</p>
+</footer>
+</body>
+</html>

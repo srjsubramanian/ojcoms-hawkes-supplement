@@ -1,0 +1,7 @@
+CN,Proc.,OK,Sparse,Unst.,Last low,First m>=0.9,Max m
+free5GC,PDU,4,6,0,--,5,0.9240
+free5GC,Registration,9,0,1,--,1,0.9840
+OAI 5G CN,PDU,2,5,3,5,--,0.0033
+OAI 5G CN,Registration,9,1,0,5,10,0.9760
+Open5GS,PDU,9,1,0,5,100,0.9270
+Open5GS,Registration,9,1,0,20,100,0.9920
